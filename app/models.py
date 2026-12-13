@@ -6,6 +6,7 @@ from sqlalchemy.orm import Mapped, mapped_column
 from app.db import Base
 
 
+# Модель для создания таблицы в БД
 class User(Base):
     __tablename__ = "users"
 

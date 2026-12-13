@@ -1,13 +1,13 @@
-from pathlib import Path
-
 from fastapi import FastAPI, Request
 from fastapi.responses import HTMLResponse
-from fastapi.templating import Jinja2Templates
+
+from app.routers import auth
+from app.templating import templates
 
 app = FastAPI()
+app.include_router(auth.router)
 
-BASE_DIR = Path(__file__).resolve().parent.parent
-templates = Jinja2Templates(directory=BASE_DIR / "Templates")
+
 
 @app.get("/", response_class=HTMLResponse)
 async def index(request: Request):
