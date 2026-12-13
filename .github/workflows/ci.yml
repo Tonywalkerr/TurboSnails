@@ -24,6 +24,11 @@ jobs:
         python-version: "3.14"
         cache: pip
         cache-dependency-path: requirements-dev.txt
+
+    - name: install dependencies
+      run: | 
+        python -m pip install --upgrade pip
+        pip install -r requirements-dev.txt
     
     - name: Lints with Ruff
       run: ruff check app tests
