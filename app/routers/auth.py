@@ -81,7 +81,7 @@ def register(
         errors["username"] = "Такой username уже занят"
 
     if db.scalar(select(User.id).where(User.email == email_normalized)) is not None:
-        errors["email"] = "Этот e-mail уже зарегестрирован"
+        errors["email"] = "Этот e-mail уже зарегистрирован"
 
     if errors:
         return render_register(request, errors=errors, form=form, status_code=422)
