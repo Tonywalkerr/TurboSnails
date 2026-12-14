@@ -3,17 +3,19 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, Form, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
 from pydantic import ValidationError
-from sqlalchemy import select
+from sqlalchemy import or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.db import get_db
+from app.dependencies import CurrentUser
 from app.models import User
-from app.schemas import RegisterForm
-from app.security import hash_password
+from app.schemas import LoginForm, RegisterForm
+from app.security import hash_password, verify_password
 from app.templating import templates
 
 router = APIRouter(prefix="/auth", tags=["auth"])
+
 
 # Функция рендера страницы с ошибкой
 def render_register(
@@ -35,6 +37,24 @@ def render_register(
         status_code=status_code,
     )
 
+#Рендер входа
+def render_login(
+        request: Request, 
+        *,
+        errors: dict[str, str] | None = None, 
+        form: dict[str, str] | None = None, 
+        status_code: int = 200
+):
+    return templates.TemplateResponse(
+        request=request, 
+        name="auth/login.html", 
+        context={
+            "errors": errors or {}, 
+            "form": form or {}, 
+        }, 
+        status_code=status_code,
+    )
+
 # Функция представления ошибки 
 def collect_errors(exc: ValidationError) -> dict[str, str]:
     errors: dict[str, str] = {}
@@ -43,6 +63,7 @@ def collect_errors(exc: ValidationError) -> dict[str, str]:
         message = error["msg"].removeprefix("Value error, ")
         errors.setdefault(field, message)
     return errors
+
 
 @router.get("/register", response_class=HTMLResponse)
 def register_page(request: Request, success: bool = False):
@@ -105,3 +126,67 @@ def register(
             status_code=422,
         )
     return RedirectResponse("/auth/register?success=1", status_code=303)
+
+@router.get("/login", response_class=HTMLResponse)
+def login_page(request: Request, current_user: CurrentUser):
+    if current_user is not None:
+        return RedirectResponse("/", status_code=303)
+    return render_login(request)
+
+@router.post("/login", response_class=HTMLResponse)
+def login(
+    request: Request, 
+    identifier: Annotated[str, Form()], 
+    password: Annotated[str, Form()], 
+    db: Annotated[Session, Depends(get_db)], 
+):
+    form = {"identifier": identifier.strip()}
+
+    # пробуем вызвать шаблон входа и записать результат в переменную, при неудаче вызываем рендер 
+    try:
+        data = LoginForm(identifier=identifier, password=password)
+    except ValidationError as exc:
+        return render_login(
+            request, 
+            errors=collect_errors(exc), 
+            form=form,
+            status_code=422,
+        ) 
+
+    # подтягиваем пользователя из БД
+    user = db.scalar(
+        select(User).where(
+            or_(
+                User.username == data.identifier,
+                User.email == data.identifier.lower()
+            )
+        )
+    )
+
+    # верификация имени или пароля, в случае фейла вызов рендера входа
+    if user is None or not verify_password(data.password, user.password_hash):
+        return render_login(
+            request,
+            errors={"__all__": "Неверный username/e-mail или пароль"},
+            form=form,
+            status_code=401,
+        )
+
+    # проверка активности пользователя
+    if not user.is_active:
+        return render_login(
+            request,
+            errors={"__all__": "Аккаунт отключён"},
+            form=form,
+            status_code=403,
+        )
+
+    request.session.clear()  #защищает от session fixation: старую сессию не переиспользуем.
+    request.session["user_id"] = user.id
+
+    return RedirectResponse("/", status_code=303)
+
+@router.post("/logout")
+def logout(request: Request):
+    request.session.clear()
+    return RedirectResponse("/", status_code=303)

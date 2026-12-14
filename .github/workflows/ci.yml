@@ -13,6 +13,8 @@ permissions:
 jobs:
   lint-and-test:
     runs-on: ubuntu-latest
+    env:
+      SECRET_KEY: ci-test-secret-key
 
     steps:
     - name: Checkout repository

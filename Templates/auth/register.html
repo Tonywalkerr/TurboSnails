@@ -8,7 +8,7 @@
         <h1>Регистрация</h1>
 
         {% if success %}
-            <p><strong>Аккаунт создан!</strong>Вход подключим потом</p>
+            <p><strong>Аккаунт создан!</strong><a href="/auth/login">Войти</a></p>
         {% endif %}
 
         <form method="post" action="/auth/register">
@@ -52,6 +52,8 @@
             
             <button type="submit">Зарегестрироваться</button>
         </form>
+
+        <p>Уже есть аккаунт? <a href="/auth/login">Войти</a></p>
 
         <p><a href="/">На Главную</a></p>
     </body>
