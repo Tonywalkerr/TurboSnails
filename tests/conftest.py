@@ -1,0 +1,61 @@
+import pytest
+from fastapi.testclient import TestClient
+from sqlalchemy import create_engine
+from sqlalchemy.orm import sessionmaker
+from sqlalchemy.pool import StaticPool
+
+from app.db import Base, get_db
+from app.main import app
+from app.models import User
+from app.security import hash_password
+
+
+@pytest.fixture
+def db_engine():
+    """Отдельная БД на каждый тест"""
+    engine = create_engine(
+        "sqlite://", 
+        connect_args={"check_same_thread": False}, 
+        poolclass=StaticPool,
+    )
+    Base.metadata.create_all(bind=engine)
+    yield engine
+    Base.metadata.drop_all(bind=engine)
+    engine.dispose()
+
+@pytest.fixture
+def db_session(db_engine):
+    """Сессия, привязанная к созданой БД"""
+    testing_session = sessionmaker(
+        bind=db_engine, 
+        autoflush=False, 
+        expire_on_commit=False, 
+    )
+    with testing_session() as session:
+        yield session
+
+@pytest.fixture
+def client(db_session):
+    """TestClient у которого get_db возвращает тестовую сессию"""
+
+    def override_get_db():
+        yield db_session
+
+    app.dependency_overrides[get_db] = override_get_db
+    try:
+        with TestClient(app) as test_client:
+            yield test_client
+    finally:
+        app.dependency_overrides.clear()
+
+@pytest.fixture
+def user(db_session):
+    """Готовый пользователь для тестов входа"""
+    user = User(
+        username="testuser", 
+        email="test@example.com", 
+        password_hash=hash_password("secret123") 
+    )
+    db_session.add(user)
+    db_session.commit()
+    return user

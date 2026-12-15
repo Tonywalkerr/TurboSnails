@@ -12,7 +12,7 @@ app = FastAPI()
 app.add_middleware(
     SessionMiddleware,
     secret_key=settings.secret_key,
-    session_cookie=settings.session_cookies,
+    session_cookie=settings.session_cookie,
     max_age=settings.session_max_age,
     same_site="lax",
     https_only=settings.session_https_only,

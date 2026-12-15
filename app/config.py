@@ -12,7 +12,7 @@ class Settings(BaseSettings):
     )
 
     secret_key: str
-    session_cookies: str = "turbo_session"
+    session_cookie: str = "turbo_session"
     session_max_age: int = 60 * 60 * 24 * 14 
     session_https_only: bool = False
 

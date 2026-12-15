@@ -1,20 +1,14 @@
-from fastapi.testclient import TestClient
-
-from app.main import app
-
-client = TestClient(app)
-
-def test_home_page():
+def test_home_page(client):
     response = client.get("/")
     assert response.status_code == 200
 
-def test_register_page():
+def test_register_page(client):
     response = client.get("/auth/register")
     assert response.status_code == 200
     assert "Регистрация" in response.text
 
 
-def test_register_password_mismatch():
+def test_register_password_mismatch(client):
     response = client.post(
         "/auth/register",
         data={
