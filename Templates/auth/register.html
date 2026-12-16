@@ -12,6 +12,7 @@
         {% endif %}
 
         <form method="post" action="/auth/register">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
             <p>
                 <label for="username">Username</label><br>
                 <input type="text" id="username" name="username"

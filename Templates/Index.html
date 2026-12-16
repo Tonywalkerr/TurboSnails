@@ -14,6 +14,7 @@
             {% if current_user %}
                 <span>Вы вошли как <strong>{{ current_user.username }}</strong></span>
                 <form method="post" action="/auth/logout" style="display: inline;">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
                     <button type="submit">Выйти</button>
                 </form>
             {% else %}

@@ -7,6 +7,7 @@ from sqlalchemy import or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from app.csrf import get_csrf_token, validate_csrf
 from app.db import get_db
 from app.dependencies import CurrentUser
 from app.models import User
@@ -33,6 +34,7 @@ def render_register(
             "errors": errors or {},
             "form": form or {},
             "success": success,
+            "csrf_token": get_csrf_token(request), 
         },
         status_code=status_code,
     )
@@ -51,6 +53,7 @@ def render_login(
         context={
             "errors": errors or {}, 
             "form": form or {}, 
+            "csrf_token": get_csrf_token(request), 
         }, 
         status_code=status_code,
     )
@@ -77,7 +80,11 @@ def register(
     password: Annotated[str, Form()],
     password_confirm: Annotated[str, Form()],
     db: Annotated[Session, Depends(get_db)],
+    csrf_token: Annotated[str | None, Form()] = None, 
 ):
+    validate_csrf(request, csrf_token)
+    
+    
     form = {"username": username.strip(), "email": email.strip()}
 
     try:
@@ -139,7 +146,10 @@ def login(
     identifier: Annotated[str, Form()], 
     password: Annotated[str, Form()], 
     db: Annotated[Session, Depends(get_db)], 
+    csrf_token: Annotated[str | None, Form()] = None, 
 ):
+    validate_csrf(request, csrf_token)
+    
     form = {"identifier": identifier.strip()}
 
     # пробуем вызвать шаблон входа и записать результат в переменную, при неудаче вызываем рендер 
@@ -187,6 +197,10 @@ def login(
     return RedirectResponse("/", status_code=303)
 
 @router.post("/logout")
-def logout(request: Request):
+def logout(
+    request: Request, 
+    csrf_token: Annotated[str | None, Form()] = None
+):
+    validate_csrf(request, csrf_token)
     request.session.clear()
     return RedirectResponse("/", status_code=303)

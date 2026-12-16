@@ -1,3 +1,5 @@
+import re
+
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine
@@ -59,3 +61,17 @@ def user(db_session):
     db_session.add(user)
     db_session.commit()
     return user
+
+@pytest.fixture
+def csrf_token(client):
+    """Достает токен со страницы на которой есть форма"""
+
+    def get_token(path: str) -> str:
+        response = client.get(path)
+        assert response.status_code == 200
+        match = re.search(r'name="csrf_token" value="([^"]+)"', response.text)
+        assert match is not None, f"CSRF not found on {path}"
+        return match.group(1)
+    
+    return get_token
+

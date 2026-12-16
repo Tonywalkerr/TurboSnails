@@ -3,6 +3,7 @@ from fastapi.responses import HTMLResponse, RedirectResponse
 from starlette.middleware.sessions import SessionMiddleware
 
 from app.config import settings
+from app.csrf import CsrfError, get_csrf_token
 from app.dependencies import CurrentUser, LoginRequired, RequiredUser
 from app.routers import auth
 from app.templating import templates
@@ -25,13 +26,27 @@ app.include_router(auth.router)
 async def login_required_handler(request: Request, _exc: LoginRequired):
     return RedirectResponse("/auth/login", status_code=303)
 
+@app.exception_handler(CsrfError)
+async def csrf_error_handler(request: Request, _exc: CsrfError):
+    return templates.TemplateResponse(
+        request=request, 
+        name="errors/403.html", 
+        context={
+            "message": "Форма устарела или запрос отклонен. Обновите страницу и попробуйте еще раз"
+        }, 
+        status_code=403,
+    )
 
 @app.get("/", response_class=HTMLResponse)
 async def index(request: Request, current_user: CurrentUser):
     return templates.TemplateResponse(
         request=request,
         name="Index.html",
-        context={"name": "Антон", "current_user": current_user},
+        context={
+            "name": "Антон", 
+            "current_user": current_user, 
+            "csrf_token": get_csrf_token(request) if current_user is not None else None, 
+        },
     )
 
 @app.get("/news", response_class=HTMLResponse)

@@ -8,7 +8,8 @@ def test_register_page(client):
     assert "Регистрация" in response.text
 
 
-def test_register_password_mismatch(client):
+def test_register_password_mismatch(client, csrf_token):
+    token = csrf_token("/auth/register")
     response = client.post(
         "/auth/register",
         data={
@@ -16,6 +17,7 @@ def test_register_password_mismatch(client):
             "email": "test@example.com",
             "password": "secret123",
             "password_confirm": "different",
+            "csrf_token": token, 
         },
     )
     assert response.status_code == 422
