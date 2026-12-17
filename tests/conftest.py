@@ -75,3 +75,31 @@ def csrf_token(client):
     
     return get_token
 
+@pytest.fixture
+def admin(db_session):
+    """Готовый администратор для тестов"""
+    admin = User(
+        username="admin", 
+        email="admin@example.com", 
+        password_hash=hash_password("secret123"), 
+        role="admin", 
+    )
+    db_session.add(admin)
+    db_session.commit()
+    return admin
+
+@pytest.fixture
+def login(client, csrf_token):
+    """логинит пользователя через форму входа"""
+
+    def do_login(identifier: str, password: str = "secret123") -> None:
+        token = csrf_token("/auth/login")
+        response = client.post(
+            "/auth/login", 
+            data={"identifier": identifier, "password": password, "csrf_token": token}, 
+            follow_redirects=False, 
+        )
+
+        assert response.status_code == 303
+
+    return do_login

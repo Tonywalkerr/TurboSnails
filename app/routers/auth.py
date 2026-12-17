@@ -11,7 +11,7 @@ from app.csrf import get_csrf_token, validate_csrf
 from app.db import get_db
 from app.dependencies import CurrentUser
 from app.models import User
-from app.schemas import LoginForm, RegisterForm
+from app.schemas import LoginForm, RegisterForm, collect_errors
 from app.security import hash_password, verify_password
 from app.templating import templates
 
@@ -57,15 +57,6 @@ def render_login(
         }, 
         status_code=status_code,
     )
-
-# Функция представления ошибки 
-def collect_errors(exc: ValidationError) -> dict[str, str]:
-    errors: dict[str, str] = {}
-    for error in exc.errors():
-        field = str(error["loc"][0]) if error["loc"] else "__all__"
-        message = error["msg"].removeprefix("Value error, ")
-        errors.setdefault(field, message)
-    return errors
 
 
 @router.get("/register", response_class=HTMLResponse)

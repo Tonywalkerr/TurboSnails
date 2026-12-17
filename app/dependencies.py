@@ -34,3 +34,14 @@ def require_user(user: CurrentUser) -> User:
     return user
 
 RequiredUser = Annotated[User, Depends(require_user)]
+
+
+class AdminRequired(Exception):
+    """Пользователь вошел, но у него нет прав администратора"""
+
+def require_admin(user: RequiredUser):
+    if not user.is_admin:
+        raise AdminRequired()
+    return user
+
+AdminUser =  Annotated[User, Depends(require_admin)]

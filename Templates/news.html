@@ -2,9 +2,34 @@
 <html lang="ru">
     <head>
         <meta charset="UTF-8">
-        <title>FastApi +Jinja2</title>
+        <title>Новости - TurboSnails</title>
     </head>
     <body>
-        <h1>This is News Page</h1>
+        <nav>
+            <a href="/">Главная</a>
+            <a href="/blogs">Блоги</a>
+            <a href="/training">Тренировки</a>
+            <a href="/logbook">Дневник</a>
+        </nav>
+        
+        <h1>Новости</h1>
+
+        {% if current_user and current_user.is_admin %}
+            <p><a href="/news/create">Создать новость</a></p>
+        {% endif %}
+
+        {% if news_list %}
+            <ul>
+                {% for item in news_list %}
+                    <li>
+                        <a href="/news/{{ item.id }}">{{ item.title }}</a>
+                        - {{ item.author.username }}
+                        {{ item.created_at.strftime("%d.%m.%Y %H:%M") }}
+                    </li>
+                {% endfor %}
+            </ul>
+        {% else %}
+            <p>Пока новостей нет</p>
+        {% endif %}
     </body>
 </html>
