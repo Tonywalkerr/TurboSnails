@@ -7,7 +7,7 @@ def test_news_list_is_public(client, db_session, admin):
     db_session.add(
         News(
             title="Открытие сезона", 
-            content="Скаларом ждет всех желающих", 
+            content="Скалодром ждет всех желающих", 
             author_id=admin.id, 
         )
     )
