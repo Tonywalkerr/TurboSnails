@@ -20,6 +20,7 @@ class Base(DeclarativeBase):
     Когда ты пишешь class User(Base), SQLAlchemy автоматически регистрирует таблицу users в Base.metadata — внутреннем реестре таблиц. 
     Потом Base.metadata.create_all() проходит по реестру и создаёт всё, чего ещё нет."""
 
+
 # Функция генератор Сессий
 def get_db():
     db = SessionLocal()
@@ -29,5 +30,6 @@ def get_db():
         db.close()
 
 def init_db() -> None:
+    from app import models  # noqa: F401
 
     Base.metadata.create_all(bind=engine)

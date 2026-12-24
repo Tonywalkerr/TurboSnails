@@ -1,0 +1,40 @@
+<!Doctype html>
+<html lang="ru">
+    <head>
+        <meta charset="UTF-8">
+        <title>Новая новость</title>
+    </head>
+    <body>
+        <nav>
+            <a href="/">Главная</a>
+            <a href="/news">Новости</a>
+        </nav>
+        
+        <h1>Новая Новость</h1>
+        <form method="post" action="/news/create">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+
+            <p>
+                <label for="title">Заголовок</label><br>
+                <input type="text" id="title" name="title" 
+                       value="{{ form.get('title', '') }}" 
+                       maxlength="200" required>
+                {% if errors.get('title') %}
+                    <br><span style="color: #b00020;" >{{ errors.get('title') }}</span>
+                {% endif %}
+            </p>
+
+            <p>
+                <label for="content">Текст новости</label><br>
+                <textarea name="content" id="content" rows="10" cols="60" required>{{ form.get('content') }}</textarea>
+                {% if errors.get('content') %}
+                    <br><span style="color: #b00020;">{{ errors.get('content') }}</span>
+                {% endif %}
+            </p>
+
+            <button type="submit">Опубликовать</button>
+        </form>
+
+        <p><a href="/news">К списку новостей</a></p>
+    </body>
+</html>

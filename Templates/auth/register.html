@@ -1,0 +1,61 @@
+<!Doctype html>
+<html lang="ru">
+    <head>
+        <meta charset="UTF-8">
+        <title>Регистрация - TurboSnails</title>
+    </head>
+    <body>
+        <h1>Регистрация</h1>
+
+        {% if success %}
+            <p><strong>Аккаунт создан! </strong><a href="/auth/login"> Войти </a></p>
+        {% endif %}
+
+        <form method="post" action="/auth/register">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <p>
+                <label for="username">Username</label><br>
+                <input type="text" id="username" name="username"
+                       value="{{ form.get('username', '') }}"
+                       autocomplete="username" required>
+                {% if errors.get('username') %}
+                  <br><span style="color: #b00020;">{{ errors.get('username') }}</span>
+                {% endif %}
+            </p>
+            
+            <p>
+                <label for="email">Email</label><br>
+                <input type="email" id="email" name="email"
+                       value="{{ form.get('email', '') }}"
+                       autocomplete="email" required>
+                {% if errors.get('email') %}
+                    <br><span style="color: #b00020;">{{ errors.get('email') }}</span>
+                {% endif %}
+            </p>
+            
+            <p>
+                <label for="password">Password</label><br>
+                <input type="password" id="password" name="password"
+                       autocomplete="new-password" minlength="8" required>
+                {% if errors.get('password') %}
+                    <br><span style="color: #b00020;">{{ errors.get('password') }}</span>
+                {% endif %}
+            </p>
+            
+            <p>
+                <label for="password_confirm">Confirm Password</label><br>
+                <input type="password" id="password_confirm" name="password_confirm"
+                       autocomplete="new-password" minlength="8" required>
+                {% if errors.get('password_confirm') %}
+                    <br><span style="color: #b00020;">{{ errors.get('password_confirm') }}</span>
+                {% endif %}
+            </p>
+            
+            <button type="submit">Зарегистрироваться</button>
+        </form>
+
+        <p>Уже есть аккаунт? <a href="/auth/login">Войти</a></p>
+
+        <p><a href="/">На Главную</a></p>
+    </body>
+</html>

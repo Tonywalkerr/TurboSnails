@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="ru">
+    <head>
+        <meta charset="UTF-8">
+        <title>Вход — TurboSnails</title>
+    </head>
+    <body>
+        <h1>Вход</h1>
+
+        {% if errors.get('__all__') %}
+            <p style="color: #b00020;">{{ errors.get('__all__') }}</p>
+        {% endif %}
+
+        <form method="post" action="/auth/login">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <p>
+                <label for="identifier">Username или e-mail</label><br>
+                <input type="text" id="identifier" name="identifier"
+                       value="{{ form.get('identifier', '') }}"
+                       autocomplete="username" required>
+                {% if errors.get('identifier') %}
+                    <br><span style="color: #b00020;">{{ errors.get('identifier') }}</span>
+                {% endif %}
+            </p>
+
+            <p>
+                <label for="password">Пароль</label><br>
+                <input type="password" id="password" name="password"
+                       autocomplete="current-password" required>
+                {% if errors.get('password') %}
+                    <br><span style="color: #b00020;">{{ errors.get('password') }}</span>
+                {% endif %}
+            </p>
+
+            <button type="submit">Войти</button>
+        </form>
+
+        <p>Нет аккаунта? <a href="/auth/register">Зарегистрироваться</a></p>
+        <p><a href="/">На главную</a></p>
+    </body>
+</html>

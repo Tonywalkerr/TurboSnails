@@ -5,10 +5,24 @@
         <title>FastApi +Jinja2</title>
     </head>
     <body>
-        <a href="/news">News</a>
-        <a href="/blogs">Blogs</a>
-        <a href="/training">Training</a>
-        <a href="/logbook">LogBook</a>
+        <nav>
+            <a href="/news">News</a>
+            <a href="/blogs">Blogs</a>
+            <a href="/training">Training</a>
+            <a href="/logbook">LogBook</a>
+
+            {% if current_user %}
+                <span>Вы вошли как <strong>{{ current_user.username }}</strong></span>
+                <form method="post" action="/auth/logout" style="display: inline;">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                    <button type="submit">Выйти</button>
+                </form>
+            {% else %}
+                <a href="/auth/login">Войти</a>
+                <a href="/auth/register">Регистрация</a>
+            {% endif %}
+        </nav>
+
         <h1>Привет, {{ name }}!</h1>
     </body>
 </html>
