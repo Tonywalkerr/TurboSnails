@@ -3,3 +3,10 @@ __pycache__/
 app.db
 .env
 .ruff_cache
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+*.tfvars
+inventory.ini
+*.retry
