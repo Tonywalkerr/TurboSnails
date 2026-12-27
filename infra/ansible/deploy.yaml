@@ -1,0 +1,151 @@
+---
+- name: Deploy to stage
+  hosts: web
+  become: false
+
+  # declare variable
+  vars:
+    project_path: /home/ubuntu/TurboSnails
+    app_user: ubuntu
+    app_group: ubuntu
+    app_port: 8000
+    app_archive: "{{ lookup('env', 'APP_ARCHIVE') }}"
+
+  handlers:
+    - name: Restart Turbosnails
+      become: true
+      ansible.builtin.systemd_service:
+        name: turbosnails
+        state: restarted
+        daemon_reload: true
+
+  tasks:
+    - name: Wait for ssh
+      ansible.builtin.wait_for_connection:
+        delay: 5
+        timeout: 300
+
+    - name: Wait for cloud init
+      become: true
+      ansible.builtin.command:
+        cmd: cloud-init status --wait
+      changed_when: false
+
+    # create work dir
+    - name: Create work dir
+      ansible.builtin.file:
+        path: "{{ project_path }}"
+        state: directory
+        owner: "{{ app_user }}"
+        group: "{{ app_group }}"
+        mode: "0755"
+
+    - name: Download first dependencies
+      become: true
+      ansible.builtin.apt:
+        name:
+          - python3-venv
+          - python3-pip
+        state: present
+        update_cache: true
+        cache_valid_time: 3600
+
+    - name: Copy application archive to VM
+      ansible.builtin.copy:
+        src: "{{ app_archive }}"
+        dest: /tmp/turbosnails-app.tar.gz
+        mode: "0644"
+
+    - name: Unpack Archive
+      ansible.builtin.unarchive:
+        src: /tmp/turbosnails-app.tar.gz
+        dest: "{{ project_path }}"
+        remote_src: true
+        owner: "{{ app_user }}"
+        group: "{{ app_group }}"
+      notify: Restart Turbosnails
+
+    - name: Create Python virtual environment
+      ansible.builtin.command:
+        argv:
+          - python3
+          - -m
+          - venv
+          - "{{ project_path }}/venv"
+        creates: "{{ project_path }}/venv/bin/python"
+
+    - name: Install runtime dependencies
+      ansible.builtin.pip:
+        requirements: "{{ project_path }}/requirements.txt"
+        virtualenv: "{{ project_path }}/venv"
+        virtualenv_command: python3 -m venv
+
+    - name: Ensure the application secret is provided
+      ansible.builtin.assert:
+        that:
+          - lookup('env', 'STAGING_SECRET_KEY') | length > 0
+        fail_msg: "STAGING_SECRET_KEY is not set"
+      no_log: true
+
+    - name: Write application .env
+      ansible.builtin.copy:
+        dest: "{{ project_path }}/.env"
+        owner: "{{ app_user }}"
+        group: "{{ app_group }}"
+        mode: "0600"
+        content: |
+          SECRET_KEY={{ lookup('env', 'STAGING_SECRET_KEY') }}
+      no_log: true
+      notify: Restart Turbosnails
+
+    - name: Initialize Database
+      ansible.builtin.command:
+        argv:
+          - "{{ project_path }}/venv/bin/python"
+          - -c
+          - "from app.db import init_db; init_db()"
+        chdir: "{{ project_path }}"
+        creates: "{{ project_path }}/app.db"
+
+    - name: Install systemd unit
+      become: true
+      ansible.builtin.copy:
+        dest: "/etc/systemd/system/turbosnails.service"
+        mode: "0644"
+        content: |
+          [Unit]
+          Description=TurboSnails staging app
+          After=network.target
+
+          [Service]
+          Type=simple
+          User={{ app_user }}
+          Group={{ app_group }}
+          WorkingDirectory={{ project_path }}
+          ExecStart={{ project_path }}/venv/bin/uvicorn app.main:app --host 0.0.0.0 --port {{ app_port }}
+          Restart=on-failure
+          RestartSec=5
+
+          [Install]
+          WantedBy=multi-user.target
+      notify: Restart Turbosnails
+
+    - name: Ensure turbosnails enabled and start
+      become: true
+      ansible.builtin.systemd_service:
+        name: turbosnails
+        enabled: true
+        state: started
+        daemon_reload: true
+
+    - name: Apply pending service restarts
+      ansible.builtin.meta: flush_handlers
+
+    - name: Wait for application to respond on the VM
+      ansible.builtin.uri:
+        url: "http://127.0.0.1:{{ app_port }}/"
+        status_code: 200
+      register: app_health
+      retries: 10
+      delay: 3
+      until: app_health.status | default(0) == 200

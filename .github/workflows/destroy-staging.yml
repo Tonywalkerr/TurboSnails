@@ -1,0 +1,49 @@
+name: Destroy TurboSnails Staging
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: staging
+  cancel-in-progress: false
+
+jobs:
+  destroy:
+    name: Terraform destroy staging
+    runs-on: ubuntu-latest
+    environment: staging
+    timeout-minutes: 20
+
+    env:
+      AWS_ACCESS_KEY_ID: ${{ secrets.YC_S3_ACCESS_KEY_ID }}
+      AWS_SECRET_ACCESS_KEY: ${{ secrets.YC_S3_SECRET_ACCESS_KEY }}
+      TF_VAR_cloud_id: ${{ vars.YC_CLOUD_ID }}
+      TF_VAR_folder_id: ${{ vars.YC_FOLDER_ID }}
+      TF_VAR_ssh_public_key: ${{ secrets.STAGING_SSH_PUBLIC_KEY }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Set up Terraform
+        uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: "1.16.5"
+
+      - name: Write service account key
+        env:
+          YC_SA_KEY_JSON: ${{ secrets.YC_SERVICE_ACCOUNT_JSON }}
+        run: |
+          umask 077
+          mkdir -p "$RUNNER_TEMP/creds"
+          printf '%s\n' "$YC_SA_KEY_JSON" > "$RUNNER_TEMP/creds/yc-sa.json"
+          echo "YC_SERVICE_ACCOUNT_KEY_FILE=$RUNNER_TEMP/creds/yc-sa.json" >> "$GITHUB_ENV"
+
+      - name: Terraform destroy
+        working-directory: infra/terraform
+        run: |
+          terraform init -input=false
+          terraform destroy -input=false -auto-approve
