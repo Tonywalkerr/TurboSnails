@@ -5,7 +5,7 @@ on:
     inputs:
       keep_vm:
         type: boolean
-        default: true
+        default: false
 
 permissions: 
   contents: read
@@ -45,6 +45,7 @@ jobs:
   deploy:
     needs: test
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     environment: staging
     env:
       AWS_ACCESS_KEY_ID: ${{ secrets.YC_S3_ACCESS_KEY_ID }}
@@ -89,19 +90,33 @@ jobs:
           terraform apply -input=false -auto-approve tfplan
           echo "VM_IP=$(terraform output -raw external_ip_address)" >> "$GITHUB_OUTPUT"
 
+      - name: Prepare inventory.ini
+        env:
+          VM_IP: ${{ steps.tf.outputs.VM_IP }}
+        run: |
+          cat > "$RUNNER_TEMP/inventory.ini" <<EOF
+          [web]
+          staging ansible_host=${VM_IP} ansible_user=ubuntu ansible_ssh_private_key_file=${RUNNER_TEMP}/creds/staging_key
+          EOF
+
+      - name: Wait for SSH via Ansible ping
+        env:
+          ANSIBLE_HOST_KEY_CHECKING: "False"
+        run: |
+            timeout 300 bash -c '
+            until ansible web -i "$RUNNER_TEMP/inventory.ini" -m ansible.builtin.ping; do
+              echo "SSH is not ready yet, retrying in 5s..."
+              sleep 5
+            done
+            '
+
       - name: Ansible deploy
         env:
           APP_ARCHIVE: ${{ runner.temp }}/turbosnails-app.tar.gz
           STAGING_SECRET_KEY: ${{ secrets.STAGING_SECRET_KEY }}
           ANSIBLE_HOST_KEY_CHECKING: "False"
-          VM_IP: ${{ steps.tf.outputs.VM_IP }}
         run: |
-          cat > "$RUNNER_TEMP/inventory.ini" <<EOF
-          [web]
-          staging ansible_host=${VM_IP} ansible_user=ubuntu
-          EOF
           ansible-playbook -i "$RUNNER_TEMP/inventory.ini" \
-          --private-key "$RUNNER_TEMP/creds/staging_key" \
           infra/ansible/deploy.yaml
         
       - name: Smoke check
