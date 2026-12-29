@@ -2,6 +2,7 @@
 - name: Deploy to stage
   hosts: web
   become: false
+  gather_facts: false
 
   # declare variable
   vars:
@@ -23,6 +24,7 @@
     - name: Wait for ssh
       ansible.builtin.wait_for_connection:
         delay: 5
+        sleep: 5
         timeout: 300
 
     - name: Wait for cloud init
@@ -30,6 +32,9 @@
       ansible.builtin.command:
         cmd: cloud-init status --wait
       changed_when: false
+
+    - name: Gather Facts
+      ansible.builtin.setup:
 
     # create work dir
     - name: Create work dir
